@@ -48,45 +48,14 @@ The project began as a Kotlin port of **bloub**, the MIT-licensed SVG recreation
 
 ## Setup
 
-Coordinates: `com.maxmaster.materialmascot:mascot:1.0.0`
-
-Until the artifact is on a remote repository, publish it locally once and consume it via `mavenLocal()`:
-
-```bash
-git clone https://github.com/maxmaster/material-mascot.git
-cd material-mascot
-./gradlew :mascot:publishToMavenLocal
-```
+See [Install](#install-git-submodule--includebuild) below. Coordinates for the Kotlin dependency: `com.maxmaster.materialmascot:mascot`.
 
 ```kotlin
-// settings.gradle.kts
-dependencyResolutionManagement {
-    repositories {
-        google()
-        mavenCentral()
-        mavenLocal()          // picks up com.maxmaster.materialmascot:mascot
-    }
-}
-```
+// Android-only consumer
+dependencies { implementation("com.maxmaster.materialmascot:mascot") }
 
-```kotlin
-// build.gradle.kts (Android-only consumer)
-dependencies {
-    implementation("com.maxmaster.materialmascot:mascot:1.0.0")
-}
-```
-
-From a Kotlin Multiplatform consumer, depend on it per source set instead — put `ShakeDizzyController`/`ShakeDizzyEffect` calls behind `androidMain`, everything else is safe in `commonMain`:
-
-```kotlin
-// build.gradle.kts (KMP consumer)
-kotlin {
-    sourceSets {
-        commonMain.dependencies {
-            implementation("com.maxmaster.materialmascot:mascot:1.0.0")
-        }
-    }
-}
+// Kotlin Multiplatform consumer
+kotlin { sourceSets { commonMain.dependencies { implementation("com.maxmaster.materialmascot:mascot") } } }
 ```
 
 A plain desktop entry point needs nothing beyond the usual Compose Multiplatform `application {}` boilerplate:
@@ -98,16 +67,6 @@ fun main() = application {
         MaterialBot(config = MascotConfig())
     }
 }
-```
-
-Or via version catalog (`gradle/libs.versions.toml`):
-
-```toml
-[versions]
-materialMascot = "1.0.0"
-
-[libraries]
-material-mascot = { module = "com.maxmaster.materialmascot:mascot", version.ref = "materialMascot" }
 ```
 
 ## Usage
@@ -536,6 +495,41 @@ cargo test                              # the Rust core on its own
 The desktop jar carries the core for the machine it was built on only.
 
 The animations in this README are recorded from the core: `tools/make-gifs.sh` regenerates them (needs ImageMagick).
+
+## Support
+
+| | |
+|---|---|
+| minSdk | 26 |
+| ABIs | arm64-v8a, armeabi-v7a, x86_64 (what `cargoBuildAndroid` builds), plus desktop JVM |
+| Toolchain | JDK 17+, Android SDK (compileSdk 36); Rust (`cargo`), the Android NDK (r27c tested) and `cargo install cargo-ndk` for the native part |
+| Maven artifact | none: consume as a git submodule (below) |
+| Status | pre-1.0, API may change |
+
+## Install (git submodule + includeBuild)
+
+There is no Maven publishing. Pin the library as a submodule:
+
+```bash
+git submodule add https://github.com/ravenos-dev/material-mascot libs/material-mascot
+git submodule update --init --recursive
+```
+
+```kotlin
+// settings.gradle.kts
+includeBuild("libs/material-mascot")
+
+// module build.gradle.kts
+dependencies { implementation("com.maxmaster.materialmascot:mascot") }
+```
+
+The app must use the same AGP and Kotlin versions as this build (Gradle refuses two AGP versions in one composite).
+Alternatively `include()` the module directory under your own plugins; its build script applies plugins without versions.
+The Gradle build runs `cargo ndk` for you, so `ANDROID_NDK_HOME` and cargo must be set up first.
+
+## Contributing and security
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md). Licensed under MIT; see [LICENSE](LICENSE) and [NOTICE](NOTICE).
 
 ## License
 
