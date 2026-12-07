@@ -99,7 +99,7 @@ android {
 // `cargo install cargo-ndk`, plus the Rust targets:
 //   rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android
 
-val rustRoot = rootProject.layout.projectDirectory
+val rustRoot = layout.projectDirectory.dir("..")
 val rustSources = files(
     rustRoot.file("Cargo.toml"),
     rustRoot.dir("mascot-core/src"), rustRoot.file("mascot-core/Cargo.toml"),
