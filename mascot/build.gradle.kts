@@ -99,7 +99,7 @@ android {
 // `cargo install cargo-ndk`, plus the Rust targets:
 //   rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android
 
-val rustRoot = rootProject.layout.projectDirectory
+val rustRoot = layout.projectDirectory.dir("..")
 val rustSources = files(
     rustRoot.file("Cargo.toml"),
     rustRoot.dir("mascot-core/src"), rustRoot.file("mascot-core/Cargo.toml"),
@@ -121,7 +121,7 @@ val cargoBuildDesktop by tasks.registering(Exec::class) {
     group = "rust"
     description = "Builds the Rust core for this machine."
     workingDir = rustRoot.asFile
-    commandLine("cargo", "build", "--release", "-p", "mascot-jni")
+    commandLine("cargo", "build", "--locked", "--release", "-p", "mascot-jni")
     inputs.files(rustSources)
     outputs.dir(rustRoot.dir("target/release"))
 }
@@ -154,7 +154,7 @@ val cargoBuildAndroid by tasks.registering(Exec::class) {
         "cargo", "ndk",
         "-t", "arm64-v8a", "-t", "armeabi-v7a", "-t", "x86_64",
         "-o", androidJniLibs.get().asFile.absolutePath,
-        "build", "--release", "-p", "mascot-jni"
+        "build", "--locked", "--release", "-p", "mascot-jni"
     )
     inputs.files(rustSources)
     outputs.dir(androidJniLibs)
