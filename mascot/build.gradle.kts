@@ -121,7 +121,7 @@ val cargoBuildDesktop by tasks.registering(Exec::class) {
     group = "rust"
     description = "Builds the Rust core for this machine."
     workingDir = rustRoot.asFile
-    commandLine("cargo", "build", "--release", "-p", "mascot-jni")
+    commandLine("cargo", "build", "--locked", "--release", "-p", "mascot-jni")
     inputs.files(rustSources)
     outputs.dir(rustRoot.dir("target/release"))
 }
@@ -154,7 +154,7 @@ val cargoBuildAndroid by tasks.registering(Exec::class) {
         "cargo", "ndk",
         "-t", "arm64-v8a", "-t", "armeabi-v7a", "-t", "x86_64",
         "-o", androidJniLibs.get().asFile.absolutePath,
-        "build", "--release", "-p", "mascot-jni"
+        "build", "--locked", "--release", "-p", "mascot-jni"
     )
     inputs.files(rustSources)
     outputs.dir(androidJniLibs)
