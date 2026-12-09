@@ -32,22 +32,22 @@ for entry in $states; do
     period="${entry##*:}"
     loops=$(( (3000 + period / 2) / period ))
     [ "$loops" -lt 1 ] && loops=1
-    gif "state-$name" "$name" flat grok grape 128 $((loops * period))
+    gif "state-$name" "$name" flat grok pearl 128 $((loops * period))
 done
 
 for look in flat chrome outline clay neon pixel led; do
-    gif "finish-$look" love "$look" grok grape 160 3600
+    gif "finish-$look" love "$look" grok pearl 160 3600
 done
 
 for eyes in grok classic big round pupil block visor dot; do
-    gif "eyes-$eyes" idle flat "$eyes" grape 128 3400
+    gif "eyes-$eyes" idle flat "$eyes" pearl 128 3400
 done
 
-for palette in grape ink ember mint handheld; do
+for palette in pearl grape ink ember mint handheld; do
     gif "palette-$palette" happy flat grok "$palette" 128 3600
 done
 
 # The hero: one mascot morphing through a handful of states.
-gif hero idle,happy,heart,ghost,love,star,cat,sleepy,flame,moon chrome grok grape 240 1500
+gif hero idle,happy,heart,ghost,love,star,cat,sleepy,flame,moon chrome grok pearl 240 1500
 
 du -ch "$out"/*.gif | tail -1

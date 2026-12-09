@@ -93,6 +93,18 @@ impl Palette {
         yellow: Rgb::hex(0xffd84a),
         bg: Rgb::hex(0x15122b),
     };
+    /// Soft white body with solid black eyes, the Grok-bot look. The default.
+    pub const PEARL: Palette = Palette {
+        outline: Rgb::hex(0x2a2638),
+        shadow: Rgb::hex(0xc9c2da),
+        base: Rgb::hex(0xf4f1fa),
+        hi: Rgb::hex(0xffffff),
+        eye: Rgb::hex(0x0a0a0c),
+        pink: Rgb::hex(0xff5c8f),
+        blue: Rgb::hex(0x4cb8ff),
+        yellow: Rgb::hex(0xffc93c),
+        bg: Rgb::hex(0x1c1b20),
+    };
     /// The original library look: near-black body, white eyes.
     pub const INK: Palette = Palette {
         outline: Rgb::hex(0x020206),

@@ -53,6 +53,11 @@ pub fn smin(a: f32, b: f32, k: f32) -> f32 {
     mn(a, b) - h * h * k * 0.25
 }
 
+/// Smooth maximum (intersection) with blend radius `k`.
+pub fn smax(a: f32, b: f32, k: f32) -> f32 {
+    -smin(-a, -b, k)
+}
+
 /// Unit heart: tip at the origin, lobes up to y = 1.1, +y is up.
 pub fn heart(x: f32, y: f32) -> f32 {
     let x = abs(x);

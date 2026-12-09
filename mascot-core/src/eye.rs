@@ -74,13 +74,30 @@ impl Eye {
         self
     }
 
+    /// Grok eye: a true oval. Lids are gently curved cuts with a softened
+    /// corner where they meet the rim, so angry and sad never look clipped.
+    fn oval(&self, u: f32, v: f32, side: f32, px: f32, hw: f32, hh: f32, lidded: bool) -> f32 {
+        let (ex, ey) = (u / hw, v / hh);
+        let k0 = hypot(ex, ey);
+        let k1 = mx(hypot(ex / hw, ey / hh), 1e-4);
+        let mut d = k0 * (k0 - 1.0) / k1;
+        if lidded {
+            let n = clamp(u / hw, -1.0, 1.0);
+            // the lid bows down a little in the middle, like a real eyelid
+            let ly = -hh + self.lid * self.h - self.slant * side * u + 0.06 * hh * (1.0 - n * n);
+            let cut = mn(ly, hh - 2.0 * px) - v;
+            d = smax(d, cut, mn(0.05, hw * 0.2));
+        }
+        d
+    }
+
     /// Signed distance in eye-local space: u right, v down.
     /// `px` is half a pixel in the same units, which keeps thin strokes at
     /// least one pixel thick. `b` is blink, 0 open to 1 shut.
     /// `side` is -1 for the left eye and +1 for the right.
     pub fn dist(&self, u: f32, v: f32, side: f32, px: f32, b: f32) -> f32 {
         let hw = mx(self.w / 2.0, px);
-        let th = mx(0.07, px * 1.02);
+        let th = mx(if self.orb { 0.1 } else { 0.07 }, px * 1.02);
         let cap = self.kind == EyeKind::Cap;
         if cap || b > 0.5 {
             let hh = if cap { mx(self.h / 2.0 * (1.0 - b), px) } else { px };
@@ -92,6 +109,16 @@ impl Eye {
             } else {
                 1.0
             };
+            if self.orb {
+                // shutting: the oval flattens into a rounded line, not a sliver
+                let line = box_r(u, v, 0.0, 0.0, hw * 0.8, mx(hh, th), mx(hh, th));
+                let f = sat((hh - th) / th);
+                if f <= 0.0 {
+                    return line;
+                }
+                let o = self.oval(u, v, side, px, hw, hh, lidded);
+                return if f >= 1.0 { o } else { lerp(line, o, f) };
+            }
             let mut d = box_r(u, v, 0.0, 0.0, hw, hh, mn(hw, hh) * k);
             if lidded {
                 let ly = -self.h / 2.0 + self.lid * self.h - self.slant * side * u;
@@ -137,7 +164,7 @@ impl Eye {
 /// (hearts, arcs, chevrons) keep their meaning.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
 pub enum EyeStyle {
-    /// Giant glossy ovals, set a little wider apart.
+    /// Big solid ovals with softly curved lids, Grok-bot style.
     #[default]
     Grok,
     /// Tall capsules: the original library's measured look.
@@ -160,14 +187,15 @@ impl EyeStyle {
     pub(crate) fn apply(self, e: Eye) -> Eye {
         let mut o = e;
         if self == EyeStyle::Grok {
+            o.orb = true;
             if e.kind != EyeKind::Cap {
-                o.w = e.w * 1.3;
-                o.h = e.h * 1.3;
+                o.w = e.w * 1.42;
+                o.h = e.h * 1.42;
             } else {
-                o.w = mn(mx(e.w * 1.9, 0.42), 0.48);
-                o.h = mn(mx(e.h * 1.25, 0.5), 0.66);
-                o.slant = e.slant * 0.55;
-                o.orb = true;
+                // tall ovals, about 5:7, whatever the state asked for
+                o.w = mn(mx(e.w * 2.4, 0.58), 0.64);
+                o.h = mn(mx(e.h * 1.6, 0.78), 0.9);
+                o.slant = e.slant * 0.5;
             }
             return o;
         }
