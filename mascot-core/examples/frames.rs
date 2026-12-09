@@ -37,12 +37,13 @@ fn main() -> std::io::Result<()> {
         "dot" => EyeStyle::Dot,
         _ => EyeStyle::Grok,
     };
-    let palette = match arg(5, "grape").as_str() {
+    let palette = match arg(5, "pearl").as_str() {
         "ink" => Palette::INK,
         "ember" => Palette::EMBER,
         "mint" => Palette::MINT,
         "handheld" => Palette::HANDHELD,
-        _ => Palette::GRAPE,
+        "grape" => Palette::GRAPE,
+        _ => Palette::PEARL,
     };
     let size: u32 = arg(6, "128").parse().unwrap_or(128);
     let fps: u64 = arg(7, "20").parse().unwrap_or(20);

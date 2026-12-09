@@ -3,7 +3,7 @@
 //!     cargo run --release --example sheet -- out.ppm [look] [eyes] [palette] [tile] [ms]
 //!
 //! look: flat chrome outline clay neon pixel led      eyes: grok classic big round pupil block visor dot
-//! palette: grape ink ember mint handheld
+//! palette: pearl grape ink ember mint handheld
 
 use mascot_core::{EyeStyle, Look, Mascot, Palette, State, Style};
 use std::io::Write;
@@ -31,12 +31,13 @@ fn main() -> std::io::Result<()> {
         "dot" => EyeStyle::Dot,
         _ => EyeStyle::Grok,
     };
-    let palette = match arg(4, "grape").as_str() {
+    let palette = match arg(4, "pearl").as_str() {
         "ink" => Palette::INK,
         "ember" => Palette::EMBER,
         "mint" => Palette::MINT,
         "handheld" => Palette::HANDHELD,
-        _ => Palette::GRAPE,
+        "grape" => Palette::GRAPE,
+        _ => Palette::PEARL,
     };
     let tile: u32 = arg(5, "128").parse().unwrap_or(128);
     let ms: u64 = arg(6, "900").parse().unwrap_or(900);

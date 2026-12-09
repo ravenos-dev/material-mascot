@@ -113,7 +113,7 @@ fun BlueReader() {
 }
 ```
 
-`eyeStyle` reshapes the plain eye of each state; expression shapes (hearts, happy arcs, chevrons) keep their meaning. For full control over shading and accent colours pass a `palette` instead of `color`/`eyeColor`: `MascotPalette.Grape`, `Ink`, `Ember`, `Mint`, `Handheld`, or your own.
+`eyeStyle` reshapes the plain eye of each state; expression shapes (hearts, happy arcs, chevrons) keep their meaning. For full control over shading and accent colours pass a `palette` instead of `color`/`eyeColor`: `MascotPalette.Pearl`, `Grape`, `Ink`, `Ember`, `Mint`, `Handheld`, or your own.
 
 ### Driving state from your own app state
 
@@ -285,8 +285,8 @@ MascotConfig(finish = MascotFinish.OUTLINE, color = MaterialTheme.colorScheme.on
 | `enabled` | `Boolean` | `true` | Whether the mascot is visible. `false` composes nothing. |
 | `state` | `BotState` | `BotState.Idle` | Current emotional/operational state; changing it morphs. |
 | `initialState` | `BotState` | `BotState.Idle` | State shown on first composition, before any state change. |
-| `color` | `Color` | `Color(0xFF0A0A0C)` | Body colour. Shading tones are derived from it. Ignored when `palette` is set. |
-| `eyeColor` | `Color` | `Color.White` | Eye colour. Ignored when `palette` is set. |
+| `color` | `Color` | `Color(0xFFF4F1FA)` | Body colour. Shading tones are derived from it. Ignored when `palette` is set. |
+| `eyeColor` | `Color` | `Color(0xFF0A0A0C)` | Eye colour. Ignored when `palette` is set. |
 | `size` | `Dp` | `64.dp` | Canvas size. |
 | `motion` | `Boolean` | `true` | `false` turns off idle gaze wander and blinking. |
 | `energy` | `Float` | `1.9f` | Kept for source compatibility; the Rust core has one fixed liveliness, so this currently has no effect. |
@@ -434,7 +434,7 @@ MascotConfig(state = BotState.Idle, eyeStyle = EyeStyle.CLASSIC)
 
 | Value | Look |
 |---|---|
-| `GROK` | Giant glossy ovals, set a little wider apart. Default. |
+| `GROK` | Big solid ovals with softly curved lids, Grok-bot style. Default. |
 | `CLASSIC` | Tall capsules: the original measured look. |
 | `BIG` | Classic, scaled up. |
 | `ROUND` | Circles. |
@@ -449,9 +449,9 @@ MascotConfig(state = BotState.Idle, eyeStyle = EyeStyle.CLASSIC)
 MascotConfig(state = BotState.Happy, palette = MascotPalette.Ember)
 ```
 
-| <img src="docs/img/palette-grape.gif" width="96" alt="Grape"> | <img src="docs/img/palette-ink.gif" width="96" alt="Ink"> | <img src="docs/img/palette-ember.gif" width="96" alt="Ember"> | <img src="docs/img/palette-mint.gif" width="96" alt="Mint"> | <img src="docs/img/palette-handheld.gif" width="96" alt="Handheld"> |
-|:-:|:-:|:-:|:-:|:-:|
-| `Grape` | `Ink` | `Ember` | `Mint` | `Handheld` |
+| <img src="docs/img/palette-pearl.gif" width="96" alt="Pearl"> | <img src="docs/img/palette-grape.gif" width="96" alt="Grape"> | <img src="docs/img/palette-ink.gif" width="96" alt="Ink"> | <img src="docs/img/palette-ember.gif" width="96" alt="Ember"> | <img src="docs/img/palette-mint.gif" width="96" alt="Mint"> | <img src="docs/img/palette-handheld.gif" width="96" alt="Handheld"> |
+|:-:|:-:|:-:|:-:|:-:|:-:|
+| `Pearl` | `Grape` | `Ink` | `Ember` | `Mint` | `Handheld` |
 
 Or build your own with `MascotPalette.fromBody(...)`, or just pass `color` and `eyeColor`.
 

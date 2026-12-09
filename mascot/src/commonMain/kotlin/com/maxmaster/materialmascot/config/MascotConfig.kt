@@ -59,9 +59,9 @@ public enum class MascotFinish(internal val nativeId: Int) {
  * @param enabled Whether the mascot is visible. Default: true.
  * @param state Current emotional/operational state. Default: [BotState.Idle].
  * @param initialState The state shown on first composition before any state changes. Default: [BotState.Idle].
- * @param color Body fill color; defaults to the 'encre' ink (0xFF0A0A0C).
+ * @param color Body fill color; defaults to soft pearl white (0xFFF4F1FA).
  *              Ignored when [palette] is set.
- * @param eyeColor Eye fill color; defaults to white. Ignored when [palette] is set.
+ * @param eyeColor Eye fill color; defaults to near-black (0xFF0A0A0C), the Grok-bot look. Ignored when [palette] is set.
  * @param size Canvas size in dp. Default 64dp.
  * @param motion If false, turns off idle life (gaze wander and blinking) for
  *               reduced-motion settings. State animation still plays.
@@ -85,8 +85,8 @@ public data class MascotConfig(
     public val enabled: Boolean = true,
     public val state: BotState = BotState.Idle,
     public val initialState: BotState = BotState.Idle,
-    public val color: Color = Color(0xFF0A0A0C),
-    public val eyeColor: Color = Color.White,
+    public val color: Color = Color(0xFFF4F1FA),
+    public val eyeColor: Color = Color(0xFF0A0A0C),
     public val size: Dp = 64.dp,
     public val motion: Boolean = true,
     public val energy: Float = 1.9f,

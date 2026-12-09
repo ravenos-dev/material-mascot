@@ -72,7 +72,7 @@ pub struct Style {
 impl Style {
     pub const DEFAULT: Style = Style {
         look: Look::Flat,
-        palette: Palette::GRAPE,
+        palette: Palette::PEARL,
         eyes: EyeStyle::Grok,
         grid: 32,
         pixel_shade: PixelShade::Lit,
@@ -495,7 +495,7 @@ impl Frame {
                     ea,
                     eb,
                     col,
-                    orb: !line && g.ink == Ink::Eye && g.orb,
+                    orb: !line && g.ink == Ink::Eye && g.orb && g.kind == EyeKind::Cap && cols.glow,
                     pupil,
                 };
             }
@@ -667,7 +667,9 @@ impl Frame {
 
         // --- props on top
         for q in front.props.iter() {
-            let ink = self.cols.ink(q.ink);
+            // props float off the body: dark eyes (black-eye palettes) would vanish on
+            // the dark backdrop, so draw them in body colour instead
+            let ink = if q.ink == Ink::Eye && !self.cols.glow { self.cols.base } else { self.cols.ink(q.ink) };
             if aa {
                 self.prop_smooth(&mut o, q.sprite, x - q.x, y - q.y, px, ink);
             } else {

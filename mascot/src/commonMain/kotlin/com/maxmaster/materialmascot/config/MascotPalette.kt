@@ -51,6 +51,14 @@ public data class MascotPalette(
             background = Color(0xFF15122B)
         )
 
+        /** Soft white body, solid black eyes: the Grok-bot look. */
+        public val Pearl: MascotPalette = MascotPalette(
+            outline = Color(0xFF2A2638), shadow = Color(0xFFC9C2DA), base = Color(0xFFF4F1FA),
+            highlight = Color(0xFFFFFFFF), eye = Color(0xFF0A0A0C),
+            pink = Color(0xFFFF5C8F), blue = Color(0xFF4CB8FF), yellow = Color(0xFFFFC93C),
+            background = Color(0xFF1C1B20)
+        )
+
         /** The original look: near-black body, white eyes. */
         public val Ink: MascotPalette = MascotPalette(
             outline = Color(0xFF020206), shadow = Color(0xFF0E0E16), base = Color(0xFF1E1E2B),
