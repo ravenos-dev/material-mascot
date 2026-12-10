@@ -28,7 +28,7 @@ pausing, seeking and slow motion need nothing special.
 
 | | Options |
 |---|---|
-| `State` | 49 states: 23 emotions, 18 objects, and the 8 shape morphs of the Kotlin library. `State::ALL`, `name()`, `from_name()`. |
+| `State` | 50 states: wander, 23 emotions, 18 objects, and the 8 shape morphs of the Kotlin library. `State::ALL`, `name()`, `from_name()`. |
 | `Look` | `Flat` (default), `Chrome`, `Outline`, `Clay`, `Neon`, `Pixel`, `Led` |
 | `EyeStyle` | `Grok` (default), `Classic`, `Big`, `Round`, `Pupil`, `Block`, `Visor`, `Dot` |
 | `Palette` | `GRAPE`, `INK`, `EMBER`, `MINT`, `HANDHELD`, or `Palette::from_body(body, eye)` |

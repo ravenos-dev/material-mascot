@@ -28,7 +28,7 @@ import kotlinx.coroutines.delay
  */
 @Composable
 internal fun ChatWithBot() {
-    var botState by remember { mutableStateOf<BotState>(BotState.Idle) }
+    var botState by remember { mutableStateOf<BotState>(BotState.Wander) }
     var isTyping by remember { mutableStateOf(false) }
 
     // Simulate a conversation
@@ -43,7 +43,7 @@ internal fun ChatWithBot() {
             delay(1500)
             botState = BotState.Happy
             delay(2000)
-            botState = BotState.Idle
+            botState = BotState.Wander
         }
     }
 

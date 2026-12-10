@@ -92,7 +92,7 @@ fn names_round_trip() {
         assert_eq!(State::from_name(s.name()), Some(s));
     }
     assert_eq!(State::from_name("nope"), None);
-    assert_eq!(State::ALL.len(), 49);
+    assert_eq!(State::ALL.len(), 50);
 }
 
 #[test]

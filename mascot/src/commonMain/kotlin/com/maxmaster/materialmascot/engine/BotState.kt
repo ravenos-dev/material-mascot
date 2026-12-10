@@ -11,7 +11,7 @@ package com.maxmaster.materialmascot.engine
  *
  * The poses themselves live in the Rust core; each object here is a handle to
  * one of them. The bot has no mouth: it emotes through eye shape, body squash,
- * motion and small props.
+ * and motion, never extra props.
  *
  * Emotions: [Idle], [Listening], [Thinking], [Working], [Responding],
  * [Narrating], [Reading], [Alert], [Notify], [Happy], [Smile], [Wink],
@@ -24,6 +24,8 @@ package com.maxmaster.materialmascot.engine
  *
  * Shape morphs kept from the first version: [Egg], [Hexagon], [Play],
  * [Exclaim], [Burst], [Comet], [Orbit], [Swirl].
+ *
+ * [Wander] is the default: it strolls around and looks about.
  */
 public sealed class BotState(
     /** Unique lowercase identifier, e.g. "idle", "thinking". */
@@ -47,16 +49,16 @@ public sealed class BotState(
     /** Calm breathing ball facing the viewer. */
     public object Idle : BotState("idle", 0, 3400L)
 
-    /** Tall attentive eyes, sound arcs arriving from the side. */
+    /** Wide attentive eyes, head cocked. */
     public object Listening : BotState("listening", 1, 3000L)
 
-    /** Eyes up and away under half lids, three dots bobbing overhead. */
+    /** Looks up and away, one eye narrowed. */
     public object Thinking : BotState("thinking", 2, 2800L)
 
-    /** Focused half-lidded eyes scanning side to side, a small spinner. */
+    /** Flat focused lids, scanning side to side. */
     public object Working : BotState("working", 3, 1600L)
 
-    /** Lively bob with a typing speech bubble. */
+    /** Lively bob; the eyes stretch with each syllable. */
     public object Responding : BotState("responding", 4, 600L)
 
     /** Reading aloud: eyes lowered, speaking-cadence bob. */
@@ -65,52 +67,52 @@ public sealed class BotState(
     /** Eyes tracking lines of text left to right over an open book. */
     public object Reading : BotState("reading", 6, 2600L)
 
-    /** Wide round eyes, a buzz, and a flashing "!". */
+    /** Eyes pop wide, then hold with a tremble. */
     public object Alert : BotState("alert", 7, 500L)
 
-    /** Looks up at a notification badge that pops beside it. */
+    /** Glances aside with a quick double squeeze: look! */
     public object Notify : BotState("notify", 8, 2400L)
 
-    /** Arched happy eyes and a bouncy hop, with sparkles. */
+    /** Arched happy eyes and a bouncy hop. */
     public object Happy : BotState("happy", 9, 1800L)
 
-    /** Soft arched eyes, a gentle sway and blushing cheeks. */
+    /** Smiling eyes: the lower lids push up into the ovals. */
     public object Smile : BotState("smile", 10, 3200L)
 
-    /** One eye open, one scrunched shut. */
+    /** One smiling eye, one scrunched shut. */
     public object Wink : BotState("wink", 11, 3000L)
 
     /** Both eyes scrunched, shaking with laughter. */
     public object Laugh : BotState("laugh", 12, 640L)
 
-    /** Star eyes and fast hops. */
+    /** Pulsing, twisting star eyes and fast hops. */
     public object Excited : BotState("excited", 13, 1000L)
 
-    /** Beating heart eyes, floating hearts, a giddy sway. */
+    /** Beating heart eyes and a giddy sway. */
     public object Love : BotState("love", 14, 1800L)
 
-    /** Chin up, flat half-lidded eyes, a twinkle. */
+    /** Chin up, smug lids top and bottom. */
     public object Proud : BotState("proud", 15, 3600L)
 
-    /** Friendly hello: small hops and a waving hand. */
+    /** Friendly hello: small hops, eyes squeezing on each. */
     public object Greet : BotState("greet", 16, 2600L)
 
-    /** Mismatched eyes, a head tilt and a "?". */
+    /** One eye big, one squinting, a head tilt. */
     public object Confused : BotState("confused", 17, 2600L)
 
-    /** One ring eye, one scrunched, rocking side to side. */
+    /** One wide eye, one scrunched, rocking side to side. */
     public object Silly : BotState("silly", 18, 900L)
 
-    /** Drooping lids, eyes lowered, a falling tear. */
+    /** Drooping slanted lids, eyes lowered, a small quiver. */
     public object Sad : BotState("sad", 19, 3200L)
 
-    /** Closed eyes, slow breathing, drifting Zs. */
+    /** Lids sink shut, then jerk half open again. */
     public object Sleepy : BotState("sleepy", 20, 3200L)
 
-    /** Lids slanted down toward the nose, shaking, an anger mark. */
+    /** Steep lids toward the nose, narrowed, shaking. */
     public object Angry : BotState("angry", 21, 100L)
 
-    /** Ring eyes, a wobble, stars circling overhead. */
+    /** Spinning spiral eyes and a wobble. */
     public object Dizzy : BotState("dizzy", 22, 1600L)
 
     // --- objects ---
@@ -133,7 +135,7 @@ public sealed class BotState(
     /** A speech bubble with typing dots, no face. */
     public object Bubble : BotState("bubble", 28, 2400L)
 
-    /** A lightbulb with flickering rays: an idea. */
+    /** A lightbulb that switches on: an idea. */
     public object Bulb : BotState("bulb", 29, 800L)
 
     /** A turning gear. */
@@ -145,7 +147,7 @@ public sealed class BotState(
     /** A flickering flame. */
     public object Flame : BotState("flame", 32, 400L)
 
-    /** A lightning bolt throwing sparks, no face. */
+    /** A crackling lightning bolt, no face. */
     public object Bolt : BotState("bolt", 33, 625L)
 
     /** A sparkling gem. */
@@ -183,7 +185,7 @@ public sealed class BotState(
     /** Upright "!" glyph, hopping. No face. */
     public object Exclaim : BotState("exclaim", 44, 1600L)
 
-    /** Collapses to a pebble while sparkles spiral in, then pops back. */
+    /** Spins down to a pebble, then spins back out. */
     public object Burst : BotState("burst", 45, 2600L)
 
     /** Shrinks to a comet dot with an orbiting trail. */
@@ -194,6 +196,12 @@ public sealed class BotState(
 
     /** Rings flourishing around the resting ball. */
     public object Swirl : BotState("swirl", 48, 1800L)
+
+    /**
+     * Strolls between random spots, looking where it is heading, then stops for a
+     * curious look around. The default state. Its id is last so older ids keep their numbers.
+     */
+    public object Wander : BotState("wander", 49, 12800L)
 
     public companion object {
         // Lazy so the registry never builds during the sealed class's own
@@ -206,7 +214,7 @@ public sealed class BotState(
                 Silly, Sad, Sleepy, Angry, Dizzy,
                 Heart, Star, Droplet, Cloud, Ghost, Bubble, Bulb, Gear, Moon, Flame, Bolt,
                 Diamond, Bell, Check, Cross, Magnifier, Hourglass, Cat,
-                Egg, Hexagon, Play, Exclaim, Burst, Comet, Orbit, Swirl
+                Egg, Hexagon, Play, Exclaim, Burst, Comet, Orbit, Swirl, Wander
             )
         }
 

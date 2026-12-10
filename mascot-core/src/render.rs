@@ -117,7 +117,7 @@ impl Mascot {
     pub const fn from_parts(cur: State, prev: Option<State>, t_cur_ms: u64, t_prev_ms: u64) -> Mascot {
         Mascot { cur, prev, t_cur: t_cur_ms, t_prev: t_prev_ms }
     }
-    /// Switch state. The body, eyes and props morph over [`MORPH_MS`].
+    /// Switch state. The body and eyes morph over [`MORPH_MS`].
     pub fn set_state(&mut self, state: State, now_ms: u64) {
         if state == self.cur {
             return;
@@ -313,8 +313,6 @@ const BAYER: [u8; 16] = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 const CLAY_STOPS: [f32; 5] = [0.0, 0.3, 0.58, 0.9, 1.45];
 /// Stroke width of the Outline and Neon looks, in ball radii.
 const STROKE: f32 = 0.065;
-/// Size of one prop bitmap cell in the smooth looks, in ball radii.
-const PROP_CELL: f32 = 1.0 / (32.0 * 0.3);
 
 /// A frame, ready to be sampled pixel by pixel.
 struct Frame {
@@ -665,17 +663,6 @@ impl Frame {
             over(&mut o, col, alpha);
         }
 
-        // --- props on top
-        for q in front.props.iter() {
-            // props float off the body: dark eyes (black-eye palettes) would vanish on
-            // the dark backdrop, so draw them in body colour instead
-            let ink = if q.ink == Ink::Eye && !self.cols.glow { self.cols.base } else { self.cols.ink(q.ink) };
-            if aa {
-                self.prop_smooth(&mut o, q.sprite, x - q.x, y - q.y, px, ink);
-            } else {
-                self.prop_cell(&mut o, q.sprite, q.x, q.y, ix, iy, ink);
-            }
-        }
         o
     }
 
@@ -767,66 +754,6 @@ impl Frame {
                 let rim = sat((d + 0.05) / 0.03);
                 col = mix3(col, c.ch_sheen, 0.9 * sat(1.0 - (y + 1.0) / 1.25) * rim);
                 (col, cov, false)
-            }
-        }
-    }
-
-    /// Smooth looks: blend the bitmap between cell centres and cut it at half
-    /// strength, so corners round off and diagonals join like a traced pixel font.
-    fn prop_smooth(&self, o: &mut [f32; 4], s: crate::sprite::Sprite, dx: f32, dy: f32, px: f32, ink: C3) {
-        let rows = s.rows();
-        let (h, w) = (rows.len() as f32, rows[0].len() as f32);
-        let (u, v) = (dx / PROP_CELL + w / 2.0, dy / PROP_CELL + h / 2.0);
-        if u < -1.2 || v < -1.2 || u > w + 1.2 || v > h + 1.2 {
-            return;
-        }
-        let (fu, fv) = (u - 0.5, v - 0.5);
-        let (q0, r0) = (floor(fu), floor(fv));
-        let (tu, tv) = (fu - q0, fv - r0);
-        let (mut den, mut dark) = (0.0, 0.0);
-        for a in 0..2 {
-            for b in 0..2 {
-                let ch = s.cell(r0 as i32 + a, q0 as i32 + b);
-                if ch == b'.' {
-                    continue;
-                }
-                let wgt = (if a == 1 { tv } else { 1.0 - tv }) * (if b == 1 { tu } else { 1.0 - tu });
-                den += wgt;
-                if ch == b'o' {
-                    dark += wgt;
-                }
-            }
-        }
-        let k = PROP_CELL / px * 1.4;
-        over(o, self.cols.outline, sat(0.5 + (den - 0.14) * k));
-        if dark <= 0.5 {
-            over(o, ink, sat(0.5 + (den - 0.5) * k));
-        }
-    }
-
-    /// Grid looks: the bitmap as-is, with a one-cell dark rim so it reads on anything.
-    fn prop_cell(&self, o: &mut [f32; 4], s: crate::sprite::Sprite, x: f32, y: f32, ix: i32, iy: i32, ink: C3) {
-        let rows = s.rows();
-        let (h, w) = (rows.len() as i32, rows[0].len() as i32);
-        let k = mx(1.0, round(self.grid as f32 / 32.0)) as i32;
-        let half = self.grid as f32 / 2.0;
-        let x0 = round(x * self.gr + half - (w * k) as f32 / 2.0) as i32;
-        let y0 = round(y * self.gr + half - (h * k) as f32 / 2.0) as i32;
-        let (lx, ly) = (ix - x0, iy - y0);
-        if lx < -1 || ly < -1 || lx > w * k || ly > h * k {
-            return;
-        }
-        let at = |lx: i32, ly: i32| s.cell(ly.div_euclid(k), lx.div_euclid(k));
-        match at(lx, ly) {
-            b'#' => *o = [ink[0], ink[1], ink[2], 1.0],
-            b'o' => *o = [self.cols.outline[0], self.cols.outline[1], self.cols.outline[2], 1.0],
-            _ => {
-                for (ax, ay) in [(-1, -1), (0, -1), (1, -1), (-1, 0), (1, 0), (-1, 1), (0, 1), (1, 1)] {
-                    if at(lx + ax, ly + ay) != b'.' {
-                        *o = [self.cols.outline[0], self.cols.outline[1], self.cols.outline[2], 1.0];
-                        return;
-                    }
-                }
             }
         }
     }

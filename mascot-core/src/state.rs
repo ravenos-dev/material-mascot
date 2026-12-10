@@ -4,7 +4,6 @@ use crate::eye::{Eye, EyeKind};
 use crate::math::*;
 use crate::palette::Ink;
 use crate::shape::Shape;
-use crate::sprite::Sprite;
 
 /// Fixed-capacity list, so poses need no heap.
 #[derive(Clone, Copy)]
@@ -31,13 +30,6 @@ impl<T: Copy, const N: usize> Buf<T, N> {
     }
 }
 
-#[derive(Clone, Copy)]
-pub(crate) struct Prop {
-    pub sprite: Sprite,
-    pub x: f32,
-    pub y: f32,
-    pub ink: Ink,
-}
 #[derive(Clone, Copy)]
 pub(crate) struct Dot {
     pub x: f32,
@@ -74,7 +66,6 @@ pub(crate) struct Pose {
     pub still: bool,
     pub el: Eye,
     pub er: Eye,
-    pub props: Buf<Prop, 6>,
     pub dots: Buf<Dot, 6>,
     pub rings: Buf<f32, 3>,
     /// A small lump merged into the body (the waving hand).
@@ -108,7 +99,6 @@ impl Pose {
             still: false,
             el: Eye::cap(0.22, 0.46),
             er: Eye::cap(0.22, 0.46),
-            props: Buf::new(),
             dots: Buf::new(),
             rings: Buf::new(),
             blob: None,
@@ -128,34 +118,8 @@ impl Pose {
         self.sy = 1.0 + b;
         self.cy = -b;
     }
-    fn prop(&mut self, sprite: Sprite, x: f32, y: f32, ink: Ink) {
-        self.props.push(Prop { sprite, x, y, ink });
-    }
     fn dot(&mut self, x: f32, y: f32, r: f32, ink: Ink, on: bool) {
         self.dots.push(Dot { x, y, r, ink, on });
-    }
-    /// Sound arcs radiating from one side.
-    fn arcs(&mut self, t: f32, x: f32, y: f32, ink: Ink, left: bool) {
-        let s = floor(t * 3.0) as i32 % 4;
-        let d = if left { -1.0 } else { 1.0 };
-        if s >= 1 {
-            self.prop(if left { Sprite::Arc1L } else { Sprite::Arc1 }, x, y, ink);
-        }
-        if s >= 2 {
-            self.prop(if left { Sprite::Arc2L } else { Sprite::Arc2 }, x + 0.24 * d, y, ink);
-        }
-    }
-    fn twinkle(&mut self, t: f32, x: f32, y: f32, phase: f32) {
-        let f = floor(t * 4.0 + phase) as i32 % 4;
-        if f != 3 {
-            self.prop(if f == 1 { Sprite::Spark } else { Sprite::Plus }, x, y, Ink::Yellow);
-        }
-    }
-    fn zees(&mut self, t: f32, n: usize) {
-        for i in 0..n {
-            let p = fract(t / 3.0 + i as f32 / 3.0);
-            self.prop(if p < 0.45 { Sprite::Zs } else { Sprite::Z }, 0.72 + p * 0.5, -0.72 - p * 0.62, Ink::Blue);
-        }
     }
 
     /// Resolve the derived fields once per frame.
@@ -240,6 +204,8 @@ states! {
     // the original shape morphs
     Egg => "egg", Hexagon => "hexagon", Play => "play", Exclaim => "exclaim", Burst => "burst",
     Comet => "comet", Orbit => "orbit", Swirl => "swirl",
+    // added later; appended so existing ids keep their numbers
+    Wander => "wander",
 }
 
 const ARC_HAPPY: Eye = Eye::of(EyeKind::Arc, 0.38, 0.15);
@@ -247,10 +213,37 @@ const ARC_HAPPY: Eye = Eye::of(EyeKind::Arc, 0.38, 0.15);
 impl State {
     /// The pose at `t` seconds into this state. Pure: same `t`, same pose.
     pub(crate) fn pose(self, t: f32) -> Pose {
-        use Ink::{Blue, Yellow};
         let mut p = Pose::new(t);
         match self {
             State::Idle => p.breathe(t, 3.4, 0.03),
+            State::Wander => {
+                // strolls between random spots: looks where it is heading,
+                // bobs as it goes, then stops for a curious look around
+                const LEG: f32 = 3.2;
+                // four spots, then it repeats: varied, but it loops cleanly
+                let k = floor(t / LEG);
+                let c = t - k * LEG;
+                let k = rem(k, 4.0);
+                let at = |i: f32| ((hash(i * 1.7 + 3.0) - 0.5) * 1.1, (hash(i * 2.3 + 11.0) - 0.5) * 0.22);
+                let (a, b) = (at(k), at(rem(k + 1.0, 4.0)));
+                let go = ease_io(c / 1.5);
+                let moving = sat(c / 0.25) * sat((1.6 - c) / 0.25);
+                let dir = if b.0 >= a.0 { 1.0 } else { -1.0 };
+                let step = abs(sin(c * TAU * 1.4)) * moving;
+                p.cx = lerp(a.0, b.0, go);
+                p.cy = lerp(a.1, b.1, go) - 0.05 * step;
+                p.sy = 1.0 + 0.04 * step - 0.03 * moving;
+                p.sx = 2.0 - p.sy;
+                p.roll = dir * 5.0 * moving;
+                // stopped: glance one way, then the other
+                let look = sat((c - 1.7) / 0.3) * (1.0 - sat((c - 2.5) / 0.3));
+                let back = sat((c - 2.5) / 0.3) * (1.0 - sat((c - 3.0) / 0.2));
+                let side = if hash(k + 5.0) > 0.5 { 1.0 } else { -1.0 };
+                p.yaw = dir * 16.0 * moving + side * 18.0 * look - side * 14.0 * back;
+                p.pitch = 4.0 + 8.0 * look * hash(k + 9.0);
+                p.still = true;
+                p.eyes(Eye::cap(0.24, 0.46 + 0.04 * look));
+            }
             State::Listening => {
                 // wide open, head cocked, a slow attentive lean
                 p.breathe(t, 3.0, 0.02);
@@ -470,8 +463,12 @@ impl State {
                 p.shape = Shape::Star;
                 p.rot = wave(t, 2.4, 0.0) * 0.16;
                 p.cy = wave(t, 1.2, 0.0) * 0.03;
-                p.twinkle(t, -1.2, -0.8, 0.0);
-                p.twinkle(t, 1.25, 0.5, 2.0);
+                // a twinkle is a quick pinch-and-pop of the whole star
+                let c = rem(t, 1.6) / 1.6;
+                let tw = if c < 0.18 { sin(c / 0.18 * PI) } else { 0.0 };
+                p.sx = 1.0 - 0.1 * tw;
+                p.sy = 1.0 + 0.08 * tw;
+                p.rot += tw * 0.3;
             }
             State::Droplet => {
                 p.shape = Shape::Droplet;
@@ -482,12 +479,10 @@ impl State {
             State::Cloud => {
                 p.shape = Shape::Cloud;
                 p.cx = wave(t, 4.0, 0.0) * 0.08;
-                p.cy = -0.15;
-                for i in 0..3 {
-                    let f = i as f32;
-                    let c = fract(t * 1.2 + f * 0.37);
-                    p.dot(-0.45 + f * 0.45 + p.cx, 0.75 + c * 0.6, 0.06, Blue, false);
-                }
+                p.cy = -0.08 + wave(t, 2.0, 0.0) * 0.03;
+                // puffs and settles, like it is drifting on air
+                p.sx = 1.0 + wave(t, 2.0, 0.25) * 0.04;
+                p.sy = 1.0 - wave(t, 2.0, 0.25) * 0.04;
             }
             State::Ghost => {
                 p.shape = Shape::Ghost;
@@ -503,13 +498,15 @@ impl State {
                 }
             }
             State::Bulb => {
-                let r = if floor(t * 2.5) as i32 % 2 == 1 { 1.2 } else { 1.12 };
+                // switches on: a hop and a bright stretch, then a warm hum
+                let c = rem(t, 2.0);
+                let on = settle(c / 0.5);
                 p.shape = Shape::Bulb;
                 p.blink = false;
+                p.cy = -0.06 * sin(sat(c / 0.4) * PI);
+                p.sy = 1.0 + 0.06 * (1.0 - on) * sin(c * 20.0) + wave(t, 0.5, 0.0) * 0.012;
+                p.sx = 2.0 - p.sy;
                 p.eyes(ARC_HAPPY);
-                for a in [-170.0f32, -130.0, -90.0, -50.0, -10.0] {
-                    p.dot(cos(a * RAD) * r, -0.22 + sin(a * RAD) * r, 0.07, Yellow, false);
-                }
             }
             State::Gear => {
                 p.shape = Shape::Gear;
@@ -523,7 +520,7 @@ impl State {
                 p.still = true;
                 p.split = 24.0;
                 p.eyes(Eye::of(EyeKind::Arc, 0.4, 0.12).dir(-1.0));
-                p.zees(t, 2);
+                p.cy = wave(t, 3.4, 0.0) * 0.03;
             }
             State::Flame => {
                 p.shape = Shape::Flame;
@@ -532,25 +529,32 @@ impl State {
             }
             State::Bolt => {
                 p.shape = Shape::Bolt;
-                p.cx = if floor(t * 8.0) as i32 % 5 == 0 { 0.05 } else { 0.0 };
-                for i in 0..3 {
-                    let f = i as f32;
-                    let c = fract(t * 1.6 + f * 0.33);
-                    let a = f * 2.3 + 0.6;
-                    p.dot(cos(a) * (0.7 + c * 0.6), sin(a) * (0.7 + c * 0.6), 0.06, Yellow, false);
-                }
+                // charged: crackling jitter, then a hard zap squash
+                let k = floor(t * 12.0);
+                p.cx = (hash(k) - 0.5) * 0.05;
+                p.cy = (hash(k + 7.0) - 0.5) * 0.03;
+                let z = rem(t, 1.4);
+                let zap = if z < 0.12 { sin(z / 0.12 * PI) } else { 0.0 };
+                p.sx = 1.0 + 0.1 * zap;
+                p.sy = 1.0 - 0.12 * zap;
             }
             State::Diamond => {
                 p.shape = Shape::Diamond;
                 p.cy = wave(t, 2.2, 0.0) * 0.04;
-                p.twinkle(t, -1.1, -0.9, 0.0);
-                p.twinkle(t, 1.15, -0.1, 2.0);
+                // turns to catch the light, with a glint-pop at the front
+                p.yaw = wave(t, 2.8, 0.0) * 18.0;
+                let g = abs(wave(t, 2.8, 0.0));
+                p.sx = 1.0 + 0.04 * (1.0 - g);
+                p.sy = p.sx;
             }
             State::Bell => {
                 p.shape = Shape::Bell;
-                p.rot = wave(t, 0.5, 0.0) * 0.22;
-                p.arcs(t, 1.2, -0.3, Yellow, false);
-                p.arcs(t, -1.2, -0.3, Yellow, true);
+                // struck, then the swing dies away; the body rings with it
+                let c = rem(t, 2.0);
+                let e = exp_neg(c * 2.2);
+                p.rot = sin(c * TAU * 2.0) * 0.32 * e;
+                p.cy = -0.04 * e;
+                p.sx = 1.0 + 0.04 * e * abs(sin(c * TAU * 4.0));
             }
             State::Check => {
                 let c = rem(t, 2.4);
@@ -558,9 +562,9 @@ impl State {
                 p.shape = Shape::Check;
                 p.sx = s;
                 p.sy = s;
-                if c > 0.4 {
-                    p.twinkle(t, 1.1, -0.9, 0.0);
-                }
+                // a satisfied little nod once it lands
+                let n = rem(c - 0.55, 2.4);
+                p.cy = if c > 0.55 && n < 0.4 { 0.05 * sin(n / 0.4 * PI) } else { 0.0 };
             }
             State::Cross => {
                 let c = rem(t, 2.4);
@@ -614,16 +618,8 @@ impl State {
                 p.sy = r;
                 p.face = c > 1.95;
                 p.still = true;
-                for i in 0..5 {
-                    let f = i as f32;
-                    let u = c - f * 0.2;
-                    if u > 0.0 && u < 0.62 {
-                        // 0.75^(10u), the spiral's decay
-                        let rho = (0.9 + (i % 3) as f32 * 0.12) * exp_neg(2.877 * u);
-                        let a = f * (TAU / 5.0) + 0.7 + u * 100.0 * RAD;
-                        p.dot(cos(a) * rho, sin(a) * rho, 0.06, Yellow, false);
-                    }
-                }
+                // spins down as it collapses, and spins back out
+                p.rot = TAU * ease_out5(c / 0.7) + TAU * ease_out5((c - 1.7) / 0.7);
             }
             State::Comet => {
                 let c = rem(t, 2.4);
@@ -636,8 +632,10 @@ impl State {
                 p.face = c > 2.05;
                 p.still = true;
                 if c > 0.3 && c < 2.0 {
-                    p.dot(cos(a) * 0.7, sin(a) * 0.2, 0.07, Yellow, false);
-                    p.dot(cos(a - 0.5) * 0.7, sin(a - 0.5) * 0.2, 0.04, Yellow, false);
+                    // the shrunken ball itself flies the loop
+                    let k = sat((c - 0.3) / 0.3) * sat((2.0 - c) / 0.3);
+                    p.cx = cos(a) * 0.55 * k;
+                    p.cy += sin(a) * 0.16 * k;
                 }
             }
             State::Orbit => {

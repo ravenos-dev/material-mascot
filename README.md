@@ -14,7 +14,7 @@ The project began as a Kotlin port of **bloub**, the MIT-licensed SVG recreation
 </p>
 
 <p align="center">
-  <img src="docs/img/state-idle.gif" width="88" alt="idle">
+  <img src="docs/img/state-wander.gif" width="88" alt="wander">
   <img src="docs/img/state-happy.gif" width="88" alt="happy">
   <img src="docs/img/state-thinking.gif" width="88" alt="thinking">
   <img src="docs/img/state-love.gif" width="88" alt="love">
@@ -26,7 +26,8 @@ The project began as a Kotlin port of **bloub**, the MIT-licensed SVG recreation
 ## Features
 
 - **Zero assets**: every body is a signed distance field, so any shape morphs into any other
-- **49 states**: 23 emotions, 18 objects, and the 8 original shape morphs — see the [gallery](#state-gallery)
+- **Eyes do the emoting**: no tears, hearts or speech bubbles floating around; the eyes change shape and the body moves
+- **50 states**: wander (the default), 23 emotions, 18 objects, and the 8 original shape morphs — see the [gallery](#state-gallery)
 - **7 finishes**: `FLAT`, `CHROME`, `OUTLINE`, `CLAY`, `NEON`, `PIXEL`, `LED` — same shapes and animation, different paint
 - **8 eye personalities**: `GROK`, `CLASSIC`, `BIG`, `ROUND`, `PUPIL`, `BLOCK`, `VIZOR`, `DOT`
 - **Deterministic animation**: a pure function of time — pause, resume, seek and slow-mo produce identical frames
@@ -73,7 +74,7 @@ fun main() = application {
 
 ### The one-liner
 
-`MascotConfig()` is fully defaulted: a 64 dp, near-black, idle bot that breathes, blinks and looks around on its own.
+`MascotConfig()` is fully defaulted: a 64 dp pearl-white bot that wanders around, blinks and looks about on its own.
 
 ```kotlin
 import androidx.compose.runtime.Composable
@@ -214,9 +215,9 @@ Every state in the default finish, recorded from the Rust core. Any state morphs
 
 ### Conversation
 
-| <img src="docs/img/state-idle.gif" width="88" alt="Idle"> | <img src="docs/img/state-listening.gif" width="88" alt="Listening"> | <img src="docs/img/state-thinking.gif" width="88" alt="Thinking"> | <img src="docs/img/state-working.gif" width="88" alt="Working"> | <img src="docs/img/state-responding.gif" width="88" alt="Responding"> | <img src="docs/img/state-narrating.gif" width="88" alt="Narrating"> | <img src="docs/img/state-reading.gif" width="88" alt="Reading"> |
-|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
-| `Idle` | `Listening` | `Thinking` | `Working` | `Responding` | `Narrating` | `Reading` |
+| <img src="docs/img/state-wander.gif" width="88" alt="Wander"> | <img src="docs/img/state-idle.gif" width="88" alt="Idle"> | <img src="docs/img/state-listening.gif" width="88" alt="Listening"> | <img src="docs/img/state-thinking.gif" width="88" alt="Thinking"> | <img src="docs/img/state-working.gif" width="88" alt="Working"> | <img src="docs/img/state-responding.gif" width="88" alt="Responding"> | <img src="docs/img/state-narrating.gif" width="88" alt="Narrating"> | <img src="docs/img/state-reading.gif" width="88" alt="Reading"> |
+|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| `Wander` (default) | `Idle` | `Listening` | `Thinking` | `Working` | `Responding` | `Narrating` | `Reading` |
 
 | <img src="docs/img/state-alert.gif" width="88" alt="Alert"> | <img src="docs/img/state-notify.gif" width="88" alt="Notify"> |
 |:-:|:-:|
@@ -283,8 +284,8 @@ MascotConfig(finish = MascotFinish.OUTLINE, color = MaterialTheme.colorScheme.on
 | Field | Type | Default | Meaning |
 |---|---|---|---|
 | `enabled` | `Boolean` | `true` | Whether the mascot is visible. `false` composes nothing. |
-| `state` | `BotState` | `BotState.Idle` | Current emotional/operational state; changing it morphs. |
-| `initialState` | `BotState` | `BotState.Idle` | State shown on first composition, before any state change. |
+| `state` | `BotState` | `BotState.Wander` | Current emotional/operational state; changing it morphs. |
+| `initialState` | `BotState` | `BotState.Wander` | State shown on first composition, before any state change. |
 | `color` | `Color` | `Color(0xFFF4F1FA)` | Body colour. Shading tones are derived from it. Ignored when `palette` is set. |
 | `eyeColor` | `Color` | `Color(0xFF0A0A0C)` | Eye colour. Ignored when `palette` is set. |
 | `size` | `Dp` | `64.dp` | Canvas size. |
@@ -457,7 +458,7 @@ Or build your own with `MascotPalette.fromBody(...)`, or just pass `color` and `
 
 ## BotState Reference
 
-All 49 states are listed in the [gallery](#state-gallery); each object's KDoc describes it. `BotState.all` holds them in that order. `BotState.fromName("thinking")` does a case-insensitive lookup and falls back to `Idle`.
+All 50 states are listed in the [gallery](#state-gallery); each object's KDoc describes it. `BotState.all` holds them in that order. `BotState.fromName("thinking")` does a case-insensitive lookup and falls back to `Idle`.
 
 Every state change morphs over `BotEngine.MORPH_MS` (500 ms). `posePeriodMs` is the length of a state's main loop; several states layer motions of different lengths, so treat it as the dominant rhythm rather than an exact tiling period.
 
@@ -467,7 +468,7 @@ Every state change morphs over `BotEngine.MORPH_MS` (500 ms). `posePeriodMs` is 
 
 **config/** — `MascotConfig`, `MascotFinish`, `MascotPalette`
 **ui/** — `MaterialBot`
-**engine/** — `BotEngine`, `RenderStyle`, `PixelShade`, `BotState` (+49 objects), `EyeStyle`
+**engine/** — `BotEngine`, `RenderStyle`, `PixelShade`, `BotState` (+50 objects), `EyeStyle`
 **live/** — `LiveBot`, `MascotStatusBus`, `MascotStatus`, `MascotBusState`, `ShakeDizzyController`, `ShakeDizzyEffect`, `dizzyWobble`, `DIZZY_FACE_THRESHOLD`, `BotStage`, `LocalMascotStatus`, `LocalShakeDizzy`
 
 The geometry types of the first version (`BotFrame`, `RenderedEye`, `NotifBadge`, `DotSpec`, `ArcSpec`, `BotEngine.sample`) are gone: geometry now lives in the Rust core, and `BotEngine.render` returns finished pixels. The `sample` package is `internal`.

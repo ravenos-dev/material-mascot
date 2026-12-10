@@ -32,7 +32,6 @@ mod palette;
 mod render;
 pub mod sdf;
 mod shape;
-mod sprite;
 mod state;
 
 pub use eye::EyeStyle;
