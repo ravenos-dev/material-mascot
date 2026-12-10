@@ -247,81 +247,78 @@ const ARC_HAPPY: Eye = Eye::of(EyeKind::Arc, 0.38, 0.15);
 impl State {
     /// The pose at `t` seconds into this state. Pure: same `t`, same pose.
     pub(crate) fn pose(self, t: f32) -> Pose {
-        use Ink::{Blue, Pink, Yellow};
+        use Ink::{Blue, Yellow};
         let mut p = Pose::new(t);
         match self {
             State::Idle => p.breathe(t, 3.4, 0.03),
             State::Listening => {
+                // wide open, head cocked, a slow attentive lean
                 p.breathe(t, 3.0, 0.02);
                 p.pitch = 10.0;
                 p.yaw = -6.0;
-                p.eyes(Eye::cap(0.26, 0.56));
-                p.arcs(t, 1.25, -0.15, Blue, false);
+                p.roll = 7.0 + wave(t, 3.0, 0.0) * 2.0;
+                p.eyes(Eye::cap(0.26, 0.54));
             }
             State::Thinking => {
+                // looks up and away; one eye narrows, skeptical
                 p.cy = wave(t, 2.8, 0.0) * 0.02;
-                p.yaw = 20.0;
+                p.yaw = 11.0 + wave(t, 4.0, 0.0) * 4.0;
                 p.pitch = 20.0;
                 p.roll = -6.0;
                 p.still = true;
-                p.eyes(Eye::cap(0.22, 0.4).lid(0.15));
-                for i in 0..3 {
-                    let f = i as f32;
-                    p.prop(Sprite::Dot, 0.5 + f * 0.32, -1.3 - mx(0.0, sin(t * 5.0 - f * 0.9)) * 0.14, Ink::Eye);
-                }
+                p.el = Eye::cap(0.22, 0.44).lid(0.05);
+                p.er = Eye::cap(0.2, 0.4).lid(0.3 + 0.06 * wave(t, 2.0, 0.0)).slant(-0.5);
             }
             State::Working => {
+                // flat focused lids, scanning
                 p.cy = wave(t, 0.5, 0.0) * 0.015;
                 p.pitch = -8.0;
                 p.yaw = wave(t, 1.6, 0.0) * 9.0;
                 p.still = true;
-                p.eyes(Eye::cap(0.24, 0.34).lid(0.3));
-                for j in 0..3 {
-                    let a = (floor(t * 10.0) - j as f32) * TAU / 8.0;
-                    p.prop(Sprite::Px, 1.12 + cos(a) * 0.24, -1.08 + sin(a) * 0.24, Yellow);
-                }
+                p.eyes(Eye::cap(0.24, 0.4).lid(0.38));
             }
             State::Responding => {
+                // the eyes "talk": they stretch and settle with each syllable
+                let talk = abs(sin(t * 7.0)) * (0.6 + 0.4 * abs(sin(t * 2.3)));
                 p.cy = wave(t, 0.6, 0.0) * 0.04;
                 p.sy = 1.0 + wave(t, 0.6, 0.0) * 0.03;
                 p.pitch = 10.0;
-                p.eyes(Eye::cap(0.22, 0.5));
-                let frame = [Sprite::Bub0, Sprite::Bub1, Sprite::Bub2, Sprite::Bub3][floor(t * 4.0) as usize % 4];
-                p.prop(frame, 1.08, -1.08, Ink::Eye);
+                p.eyes(Eye::cap(0.22 + 0.02 * talk, 0.4 + 0.14 * talk));
             }
             State::Narrating => {
+                let talk = abs(sin(t * 4.5));
                 p.cy = wave(t, 0.55, 0.0) * 0.03;
                 p.pitch = -12.0;
-                p.eyes(Eye::cap(0.22, 0.36));
-                p.arcs(t, 1.22, 0.2, Blue, false);
+                p.eyes(Eye::cap(0.22, 0.38 + 0.1 * talk).lid(0.12));
             }
             State::Reading => {
                 let c = rem(t, 2.6) / 2.6;
                 p.yaw = if c < 0.76 { -15.0 + 30.0 * (c / 0.76) } else { 15.0 - 30.0 * ease_io((c - 0.76) / 0.24) };
                 p.pitch = -16.0;
                 p.still = true;
-                p.eyes(Eye::cap(0.24, 0.34).lid(0.2));
-                p.prop(Sprite::Book, 0.0, 1.3, Ink::Eye);
+                p.eyes(Eye::cap(0.24, 0.36).lid(0.32));
             }
             State::Alert => {
+                // eyes pop wide, then hold with a tremble
+                let pop = 1.0 + 0.3 * exp_neg(t * 5.0) * cos(t * 18.0);
                 p.cx = wave(t, 0.12, 0.0) * 0.03;
                 p.sy = 1.06;
                 p.sx = 0.97;
                 p.cy = -0.06;
                 p.pitch = 6.0;
                 p.still = true;
-                p.eyes(Eye::cap(0.36, 0.36));
-                if floor(t * 4.0) as i32 % 2 == 0 {
-                    p.prop(Sprite::Ex, 1.22, -1.1, Pink);
-                }
+                p.blink = false;
+                p.eyes(Eye::cap(0.34 * pop, 0.6 * pop));
             }
             State::Notify => {
+                // glance aside, and a quick double squeeze: "look!"
+                let c = rem(t, 2.4);
+                let sq = if c < 0.36 { abs(sin(c / 0.36 * TAU)) } else { 0.0 };
                 p.breathe(t, 3.0, 0.02);
-                p.yaw = 16.0;
-                p.pitch = 14.0;
+                p.yaw = 10.0;
+                p.pitch = 12.0;
                 p.still = true;
-                p.eyes(Eye::cap(0.3, 0.36));
-                p.prop(if rem(t, 2.4) < 0.25 { Sprite::BadgeL } else { Sprite::Badge }, 0.78, -0.78, Pink);
+                p.eyes(Eye::cap(0.28 + 0.06 * sq, 0.54 - 0.3 * sq));
             }
             State::Happy => {
                 let h = abs(wave(t, 1.8, 0.0));
@@ -330,37 +327,34 @@ impl State {
                 p.sx = 1.04 - 0.06 * h;
                 p.pitch = 8.0;
                 p.blink = false;
-                p.eyes(ARC_HAPPY);
-                p.twinkle(t, -1.2, -0.95, 0.0);
-                p.twinkle(t, 1.25, -0.6, 2.0);
+                p.eyes(Eye::of(EyeKind::Arc, 0.38, 0.15 + 0.05 * h));
             }
             State::Smile => {
+                // soft smiling eyes: the lower lids push up into the ovals
                 p.breathe(t, 3.2, 0.02);
                 p.roll = wave(t, 3.0, 0.0) * 4.0;
                 p.pitch = 6.0;
-                p.blink = false;
-                p.eyes(Eye::of(EyeKind::Arc, 0.34, 0.14));
-                p.dot(-0.62, 0.22, 0.11, Pink, true);
-                p.dot(0.62, 0.22, 0.11, Pink, true);
+                p.eyes(Eye::cap(0.23, 0.46).low(0.36 + 0.04 * wave(t, 3.2, 0.0)));
             }
             State::Wink => {
                 p.breathe(t, 3.0, 0.02);
                 p.roll = 8.0;
                 p.pitch = 6.0;
                 p.blink = false;
-                p.el = Eye::cap(0.22, 0.5);
-                p.er = Eye::of(EyeKind::Chev, 0.32, 0.32);
-                p.twinkle(t, 1.2, -0.62, 0.0);
+                p.el = Eye::cap(0.23, 0.48).low(0.22);
+                p.er = Eye::of(EyeKind::Arc, 0.34, 0.15);
             }
             State::Laugh => {
-                p.cy = -abs(wave(t, 0.64, 0.0)) * 0.08;
+                let k = abs(wave(t, 0.64, 0.0));
+                p.cy = -k * 0.08;
                 p.roll = wave(t, 0.64, 0.0) * 5.0;
                 p.pitch = 10.0;
                 p.blink = false;
                 p.still = true;
-                p.eyes(Eye::of(EyeKind::Chev, 0.32, 0.34));
+                p.eyes(Eye::of(EyeKind::Chev, 0.32, 0.26 + 0.1 * k));
             }
             State::Excited => {
+                // star eyes that pulse and twist
                 let h = abs(wave(t, 1.0, 0.0));
                 p.cy = -0.18 * h;
                 p.sy = 0.94 + 0.12 * h;
@@ -368,59 +362,47 @@ impl State {
                 p.pitch = 8.0;
                 p.blink = false;
                 p.split = 27.0;
-                p.eyes(Eye::of(EyeKind::Spark, 0.62, 0.62).ink(Yellow));
-                p.twinkle(t * 1.5, -1.2, -0.9, 0.0);
-                p.twinkle(t * 1.5, 1.2, -0.95, 1.0);
-                p.twinkle(t * 1.5, 1.3, 0.3, 2.0);
+                let s = 0.56 + 0.1 * h;
+                p.eyes(Eye::of(EyeKind::Spark, s, s).tilt(wave(t, 1.0, 0.25) * 12.0));
             }
             State::Love => {
-                let beat = 1.0 + 0.1 * mx(0.0, wave(t, 0.9, 0.0));
+                // heart eyes, beating
+                let c = rem(t, 0.9) / 0.9;
+                let beat = 1.0 + 0.14 * if c < 0.5 { mx(0.0, sin(c * TAU * 2.0)) } else { 0.0 };
                 p.cx = wave(t, 1.8, 0.0) * 0.04;
                 p.roll = wave(t, 1.8, 0.0) * 5.0;
                 p.pitch = 6.0;
                 p.blink = false;
                 p.split = 27.0;
                 p.still = true;
-                p.eyes(Eye::of(EyeKind::Heart, 0.62 * beat, 0.56).ink(Pink));
-                for i in 0..2 {
-                    let c = fract(t / 2.2 + i as f32 * 0.5);
-                    if c <= 0.85 {
-                        let x = if i == 1 { 1.15 } else { -1.15 };
-                        p.prop(
-                            if c < 0.4 { Sprite::HeartS } else { Sprite::Heart },
-                            x + sin(c * TAU) * 0.08,
-                            -0.2 - c,
-                            Pink,
-                        );
-                    }
-                }
+                p.eyes(Eye::of(EyeKind::Heart, 0.56 * beat, 0.52 * beat));
             }
             State::Proud => {
+                // smug: heavy flat lids, lower lids up, chin raised
                 p.sy = 1.05 + wave(t, 3.6, 0.0) * 0.015;
                 p.sx = 0.98;
                 p.cy = -0.05;
                 p.pitch = 14.0;
                 p.roll = -5.0;
                 p.still = true;
-                p.eyes(Eye::cap(0.38, 0.4).lid(0.5));
-                p.twinkle(t, -1.15, -0.95, 0.0);
+                p.eyes(Eye::cap(0.26, 0.44).lid(0.4).low(0.18));
             }
             State::Greet => {
-                let hop = abs(wave(t, 2.6, 0.0));
-                let a = (-38.0 + wave(t, 0.5, 0.0) * 22.0) * RAD;
-                p.cy = -0.06 * hop;
-                p.roll = wave(t, 2.6, 0.0) * 6.0;
+                // hop, sway, and smiling eyes that squeeze on each hop
+                let hop = abs(wave(t, 1.3, 0.0));
+                p.cy = -0.1 * hop;
+                p.sy = 0.97 + 0.06 * hop;
+                p.roll = wave(t, 2.6, 0.0) * 8.0;
                 p.pitch = 8.0;
-                p.eyes(Eye::cap(0.22, 0.5));
-                p.blob = Some((cos(a) * 1.12, sin(a) * 1.12 - 0.06 * hop, 0.2));
+                p.eyes(Eye::cap(0.24, 0.5).low(0.2 + 0.3 * hop));
             }
             State::Confused => {
+                // one eye big, one small and squinting
                 p.roll = -12.0 + wave(t, 2.6, 0.0) * 3.0;
                 p.yaw = wave(t, 2.6, 0.0) * 6.0;
                 p.still = true;
-                p.el = Eye::cap(0.36, 0.36);
-                p.er = Eye::cap(0.26, 0.2);
-                p.prop(Sprite::Q, 1.1, -1.08 + wave(t, 1.4, 0.0) * 0.06, Blue);
+                p.el = Eye::cap(0.3, 0.56);
+                p.er = Eye::cap(0.2, 0.36).lid(0.22).slant(-0.8);
             }
             State::Silly => {
                 p.cx = wave(t, 0.9, 0.0) * 0.05;
@@ -428,59 +410,51 @@ impl State {
                 p.blink = false;
                 p.still = true;
                 p.split = 25.0;
-                p.el = Eye::of(EyeKind::Ring, 0.6, 0.6);
+                p.el = Eye::cap(0.3, 0.58);
                 p.er = Eye::of(EyeKind::Chev, 0.32, 0.32);
             }
             State::Sad => {
-                let c = fract(t / 1.8);
+                // drooping lids, eyes low, a small quiver
+                let q = 1.0 + 0.025 * sin(t * 26.0) * mx(0.0, wave(t, 2.2, 0.0));
                 p.sy = 0.94 + wave(t, 3.2, 0.0) * 0.012;
                 p.cy = 0.08;
                 p.pitch = -14.0;
                 p.roll = wave(t, 4.0, 0.0) * 2.0;
                 p.still = true;
-                p.eyes(Eye::cap(0.42, 0.42).slant(-1.0).lid(0.1));
-                if c < 0.8 {
-                    p.prop(Sprite::Tear, -0.36, 0.6 + c * 0.55, Blue);
-                }
+                p.eyes(Eye::cap(0.24 * q, 0.44 * q).slant(-1.1).lid(0.14));
             }
             State::Sleepy => {
-                p.sy = 0.93 + wave(t, 3.2, 0.0) * 0.03;
+                // dozing: lids sink slowly, then jerk half open again
+                let c = rem(t, 4.2) / 4.2;
+                let lid = if c < 0.82 { 0.42 + 0.48 * ease_io(c / 0.82) } else { 0.9 - 0.48 * ease_out5((c - 0.82) / 0.18) };
+                p.sy = 0.93 + wave(t, 4.2, 0.0) * 0.03;
                 p.sx = 1.03;
                 p.cy = 0.08;
                 p.pitch = -8.0;
-                p.roll = -4.0;
+                p.roll = -4.0 - 3.0 * ease_io(sat(c / 0.82));
                 p.blink = false;
                 p.still = true;
-                p.eyes(Eye::of(EyeKind::Arc, 0.34, 0.1).dir(-1.0));
-                p.zees(t, 3);
+                p.eyes(Eye::cap(0.24, 0.42).lid(lid));
             }
             State::Angry => {
+                // steep lids, narrowed, shaking
                 p.cx = wave(t, 0.1, 0.0) * 0.025;
                 p.sy = 0.97;
                 p.cy = 0.03;
                 p.pitch = 2.0;
                 p.still = true;
                 p.blink = false;
-                p.eyes(Eye::cap(0.42, 0.42).slant(1.0).lid(0.1));
-                p.prop(
-                    if floor(t * 3.0) as i32 % 2 == 1 { Sprite::Anger } else { Sprite::AngerS },
-                    1.02,
-                    -1.05,
-                    Pink,
-                );
+                p.eyes(Eye::cap(0.26, 0.44 - 0.03 * abs(wave(t, 0.8, 0.0))).slant(1.2).lid(0.16));
             }
             State::Dizzy => {
+                // spinning spiral eyes
                 p.cx = cos(t * 4.0) * 0.06;
                 p.cy = sin(t * 4.0) * 0.03;
                 p.roll = wave(t, 1.6, 0.0) * 10.0;
                 p.blink = false;
                 p.still = true;
                 p.split = 27.0;
-                p.eyes(Eye::of(EyeKind::Ring, 0.6, 0.6));
-                for i in 0..3 {
-                    let a = t * 3.0 + i as f32 * TAU / 3.0;
-                    p.prop(Sprite::Plus, cos(a) * 0.85, -1.2 + sin(a) * 0.16, Yellow);
-                }
+                p.eyes(Eye::of(EyeKind::Spiral, 0.6, 0.6).tilt(t * 300.0));
             }
 
             State::Heart => {
