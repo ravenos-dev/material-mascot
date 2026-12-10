@@ -26,7 +26,7 @@ love:1800 proud:3600 greet:2600 confused:2600 silly:900 sad:3200 sleepy:3200 ang
 dizzy:1600 heart:1100 star:2400 droplet:1600 cloud:4000 ghost:2000 bubble:2400 bulb:800
 gear:873 moon:3400 flame:400 bolt:625 diamond:2200 bell:500 check:2400 cross:2400
 magnifier:2856 hourglass:4800 cat:3400 egg:1400 hexagon:3000 play:1200 exclaim:1600
-burst:2600 comet:2400 orbit:3400 swirl:1800"
+burst:2600 comet:2400 orbit:3400 swirl:1800 wander:12800"
 for entry in $states; do
     name="${entry%%:*}"
     period="${entry##*:}"
@@ -48,6 +48,6 @@ for palette in pearl grape ink ember mint handheld; do
 done
 
 # The hero: one mascot morphing through a handful of states.
-gif hero idle,happy,heart,ghost,love,star,cat,sleepy,flame,moon chrome grok pearl 240 1500
+gif hero wander,happy,heart,ghost,love,star,cat,sleepy,flame,moon chrome grok pearl 240 1500
 
 du -ch "$out"/*.gif | tail -1
