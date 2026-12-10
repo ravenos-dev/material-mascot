@@ -299,7 +299,7 @@ MascotConfig(finish = MascotFinish.OUTLINE, color = MaterialTheme.colorScheme.on
 | `maxFps` | `Int` | `30` | Upper bound on repaints per second; `0` repaints every display frame. |
 | `maxRenderPx` | `Int` | `256` | Upper bound on the rendered frame's side in pixels. A larger bot is rendered at this size and scaled up. |
 
-`size` is the layout box the composable occupies, and nothing is drawn outside it. The ball is 60% of the box across, which leaves room inside for props such as the Zzz, the badge and the speech bubble.
+`size` is the layout box the composable occupies, and nothing is drawn outside it. The ball is 60% of the box across, which leaves room inside for the sparkles and drops some shape states draw. Emotion states use the eyes alone.
 
 ## MaterialBot
 

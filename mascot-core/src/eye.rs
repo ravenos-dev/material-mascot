@@ -13,9 +13,10 @@ pub(crate) enum EyeKind {
     Heart,
     /// Four-point sparkle.
     Spark,
-    Ring,
     /// Chevron pointing at the nose: `> <`.
     Chev,
+    /// Spiral, for dizzy. Spin it with `tilt`.
+    Spiral,
 }
 
 /// One eye, in ball-radius units.
@@ -29,6 +30,8 @@ pub(crate) struct Eye {
     pub lid: f32,
     /// Lid slope: positive drops toward the nose (angry), negative away (sad).
     pub slant: f32,
+    /// How far the lower lid has come up, 0..1. It arches, so the eye smiles.
+    pub low: f32,
     pub dir: f32,
     pub ink: Ink,
     pub sq: bool,
@@ -45,6 +48,7 @@ impl Eye {
             tilt: 0.0,
             lid: 0.0,
             slant: 0.0,
+            low: 0.0,
             dir: 1.0,
             ink: Ink::Eye,
             sq: false,
@@ -65,12 +69,16 @@ impl Eye {
         self.slant = slant;
         self
     }
-    pub const fn dir(mut self, dir: f32) -> Eye {
-        self.dir = dir;
+    pub const fn low(mut self, low: f32) -> Eye {
+        self.low = low;
         self
     }
-    pub const fn ink(mut self, ink: Ink) -> Eye {
-        self.ink = ink;
+    pub const fn tilt(mut self, tilt: f32) -> Eye {
+        self.tilt = tilt;
+        self
+    }
+    pub const fn dir(mut self, dir: f32) -> Eye {
+        self.dir = dir;
         self
     }
 
@@ -88,6 +96,12 @@ impl Eye {
             let cut = mn(ly, hh - 2.0 * px) - v;
             d = smax(d, cut, mn(0.05, hw * 0.2));
         }
+        if self.low > 0.0 {
+            // the lower lid pushes up and arches: a smiling eye
+            let n = clamp(u / hw, -1.0, 1.0);
+            let lb = hh - self.low * self.h * (0.45 + 0.55 * (1.0 - n * n));
+            d = smax(d, v - mx(lb, -hh + 2.0 * px), mn(0.06, hw * 0.25));
+        }
         d
     }
 
@@ -102,9 +116,10 @@ impl Eye {
         if cap || b > 0.5 {
             let hh = if cap { mx(self.h / 2.0 * (1.0 - b), px) } else { px };
             let lidded = cap && (self.lid > 0.0 || self.slant != 0.0) && b < 0.5;
+            let low = cap && self.low > 0.0 && b < 0.5;
             let k = if self.sq {
                 0.0
-            } else if lidded && !self.orb {
+            } else if (lidded || low) && !self.orb {
                 0.3
             } else {
                 1.0
@@ -123,6 +138,9 @@ impl Eye {
             if lidded {
                 let ly = -self.h / 2.0 + self.lid * self.h - self.slant * side * u;
                 d = mx(d, mn(ly, self.h / 2.0 - 2.0 * px) - v);
+            }
+            if low {
+                d = mx(d, v - mx(self.h / 2.0 - self.low * self.h, -self.h / 2.0 + 2.0 * px));
             }
             return d;
         }
@@ -150,10 +168,17 @@ impl Eye {
                 let p = [[hw, 0.0], [a, a], [0.0, hw], [-a, a], [-hw, 0.0], [-a, -a], [0.0, -hw], [a, -a]];
                 poly(u, v, &p) - hw * 0.06
             }
-            EyeKind::Ring => abs(hypot(u, v) - (hw - th)) - th,
             EyeKind::Chev => {
                 let (tip, end) = (-side * hw, side * hw);
                 mn(seg(u, v, end, -hh, tip, 0.0), seg(u, v, end, hh, tip, 0.0)) - th
+            }
+            EyeKind::Spiral => {
+                // Archimedean spiral: distance to the nearest arm, measured along the radius
+                let r = hypot(u, v);
+                let gap = hw / 1.75;
+                let s = (r - gap * atan2(v, u) / TAU) / gap;
+                let arm = abs(fract(s + 0.5) - 0.5) * gap;
+                mx(arm - th * 0.62, r - hw)
             }
             EyeKind::Cap => 9.0,
         }
@@ -192,9 +217,9 @@ impl EyeStyle {
                 o.w = e.w * 1.42;
                 o.h = e.h * 1.42;
             } else {
-                // tall ovals, about 5:7, whatever the state asked for
-                o.w = mn(mx(e.w * 2.4, 0.58), 0.64);
-                o.h = mn(mx(e.h * 1.6, 0.78), 0.9);
+                // tall ovals, about 5:7 at rest; states still push the size around
+                o.w = clamp(0.6 + (e.w - 0.22) * 1.4, 0.44, 0.84);
+                o.h = clamp(0.84 + (e.h - 0.46) * 1.1, 0.5, 1.0);
                 o.slant = e.slant * 0.5;
             }
             return o;
